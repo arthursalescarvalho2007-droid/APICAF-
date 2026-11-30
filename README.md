@@ -1,53 +1,48 @@
-# Cafe Comanda - guia simples
+# Cafe Moreno - sistema de comandas (Java + Supabase)
 
-Este programa em Java registra produtos, comandas e itens de pedidos usando PostgreSQL no Supabase.
+Programa de console para uma cafeteria: cadastra produtos, usuarios, abre comandas
+(a conta de cada cliente) e lanca os itens pedidos. Tudo e salvo no banco PostgreSQL do Supabase.
 
-## 1. Prepare o Supabase
+## O que tem aqui
+| Arquivo | Para que serve |
+|---|---|
+| `banco.sql` | Cria as 4 tabelas e os dados de exemplo no Supabase |
+| `pom.xml` | Maven: baixa o driver JDBC do PostgreSQL |
+| `src/main/java/br/com/cafeteria/Main.java` | Todo o programa (comentado) |
 
-1. No Supabase, abra **SQL Editor** e clique em **New query**.
-2. Abra o arquivo `banco_supabase.sql`, copie o conteudo e cole na consulta.
-3. Clique em **Run**. Isso cria as tabelas, o usuario inicial e os produtos de exemplo.
+## Tabelas
+- `usuarios` (id_usuario, nome, login, senha) - quem entra no sistema
+- `produtos` (id_produto, nome, categoria, preco) - cardapio
+- `comandas` (id_comanda, cliente, mesa, status, id_usuario) - tabela principal
+- `itens_comanda` (id_item, id_comanda, id_produto, quantidade, preco_unitario)
 
-Usuario inicial do programa: `admin`  
-Senha inicial do programa: `cafeteria123`
+Relacoes: um usuario tem varias comandas; uma comanda tem varios itens; um produto aparece em varios itens.
 
-## 2. Configure a conexao do banco no IntelliJ
+## Como rodar no IntelliJ
+1. `File > Open` e escolha a pasta `cafeteria` (onde esta o `pom.xml`). Aguarde o Maven baixar o driver.
+2. Abra `Main.java` e clique no triangulo verde ao lado de `main`.
+3. O programa pede a **senha do banco** (a senha do Supabase em *Project Settings > Database*). Ela e digitada, nao fica no codigo.
+4. Faca login: **admin / cafeteria123**.
 
-Os dados de conexao nao ficam gravados no codigo. No IntelliJ IDEA, abra **Run > Edit Configurations**, selecione a configuracao da classe `Main` e adicione em **Environment variables**:
+Pelo terminal: `mvn compile exec:java`
 
-```text
-SUPABASE_DB_URL=jdbc:postgresql://host:porta/banco?sslmode=require
-SUPABASE_DB_USER=seu_usuario_do_banco
-SUPABASE_DB_PASSWORD=sua_senha_do_banco
-```
+## Como o banco foi preparado
+O `banco.sql` ja foi executado no projeto Supabase **Cafeteria** (tabelas antigas apagadas e recriadas).
+Para refazer: Supabase > SQL Editor > New query > cole o `banco.sql` > Run.
 
-Copie os valores correspondentes do Supabase. Mantenha esses dados somente na configuracao local do IntelliJ; nao os coloque no codigo nem os publique.
+## Menu do programa
+- **Produtos / Usuarios / Comandas / Itens**: incluir, alterar, excluir, pesquisar por 2 campos (texto parcial),
+  pesquisar pelo codigo (PK) e listar. Para alterar/excluir, o programa primeiro pesquisa e mostra o codigo.
+- Ao incluir comanda ou item, o programa lista usuarios/produtos/comandas para voce escolher o codigo (chave estrangeira).
+- **Consultas**: juncao de 2, 3 e 4 tabelas, total de cada comanda e produtos mais vendidos.
+- **Testar conexao** com o banco.
+- Mensagens de erro explicam o problema (codigo inexistente, valor repetido, valor invalido...).
 
-## 3. Abra e execute
-
-1. Extraia o ZIP para uma pasta.
-2. No IntelliJ IDEA, escolha **File > Open** e abra a pasta do projeto.
-3. Aguarde o IntelliJ carregar o Maven.
-4. Abra `src > main > java > br.com.cafeteria > Main.java`.
-5. Clique no triangulo verde ao lado de `main` e escolha **Run**.
-6. Entre com `admin` e `cafeteria123`.
-
-## Como cadastrar produtos e fazer uma comanda
-
-1. Para cadastrar cafe, bebida ou alimento, escolha **1 - Produtos do cardapio > 1 - Cadastrar produto**.
-2. Abra a comanda em **2 - Comandas > 1 - Abrir comanda** e anote o codigo.
-3. Escolha **3 - Itens dos pedidos > 1 - Adicionar produto a uma comanda**. Informe o codigo da comanda, o codigo do produto e a quantidade.
-4. Antes de fechar, escolha **2 - Comandas > 3 - Mostrar total da comanda**. A tela mostra os produtos pedidos, quantidades, precos unitarios, subtotais e o total.
-5. Se estiver tudo certo, escolha **4 - Fechar comanda**.
-
-## O que significam alguns nomes
-
-- **Tabela:** uma lista de dados no banco, por exemplo `produtos`.
-- **INSERT:** comando SQL que adiciona um registro.
-- **SELECT:** busca registros.
-- **UPDATE:** altera registros.
-- **DELETE:** remove registros.
-
-## Documento tecnico
-
-O PDF do projeto esta em `documentacao/Documento Tecnico Cafe Comanda.pdf`.
+## Conceitos usados (para explicar ao professor)
+- `DriverManager.getConnection` abre a conexao JDBC.
+- `PreparedStatement` com `?` evita SQL injection e coloca os valores digitados no SQL.
+- `executeUpdate` para INSERT/UPDATE/DELETE; `executeQuery` + `ResultSet` para SELECT.
+- `ILIKE '%texto%'` faz a pesquisa parcial sem diferenciar maiusculas de minusculas.
+- `JOIN` liga tabelas pelas chaves; `LEFT JOIN` + `SUM` + `GROUP BY` calcula o total de cada comanda.
+- O preco do produto e copiado para `preco_unitario` ao lancar o item, assim a conta nao muda se o cardapio mudar.
+- So e possivel mexer em itens de comandas **ABERTAS**.
